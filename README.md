@@ -50,7 +50,7 @@ make build-native
 This produces `lib/libFoundationModels.dylib`. You only need to do this once.
 
 > **No Xcode?** If you're on macOS 26 but don't have Xcode installed, you can
-> download a pre-built binary instead (once a release is published):
+> download a pre-built binary from the latest release instead:
 > ```bash
 > make download-native
 > ```
@@ -90,7 +90,7 @@ go run github.com/andrew-ships-stuff/go-apple-intelligence/cmd/fminstall@latest
 
 This downloads the latest released dylib, verifies it, and installs it to
 `/usr/local/lib` (a default dyld search path, so no rpath or environment
-variables are needed). Options: `-version v0.1.0`, `-prefix /some/dir`,
+variables are needed). Options: `-version v0.2.1`, `-prefix /some/dir`,
 `-dry-run`.
 
 **Option B — build from source** (requires Xcode 26+):
