@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	fm "github.com/altech-stack/go-apple-intelligence/fm"
+	fm "github.com/andrew-ships-stuff/go-apple-intelligence/fm"
 )
 
 const maxMemoryEntries = 20

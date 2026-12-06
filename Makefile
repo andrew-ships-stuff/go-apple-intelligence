@@ -4,7 +4,7 @@ DYLIB_NAME := libFoundationModels.dylib
 DYLIB_PATH := $(LIB_DIR)/$(DYLIB_NAME)
 ABS_LIB    := $(abspath $(LIB_DIR))
 
-RELEASE_URL ?= https://github.com/altech-stack/go-apple-intelligence/releases/latest/download/$(DYLIB_NAME)
+RELEASE_URL ?= https://github.com/andrew-ships-stuff/go-apple-intelligence/releases/latest/download/$(DYLIB_NAME)
 
 # Embed the rpath so binaries find the dylib without DYLD_LIBRARY_PATH.
 # Use the linker's own -r flag via -ldflags: setting the rpath through the

@@ -1,3 +1,3 @@
-module github.com/altech-stack/go-apple-intelligence
+module github.com/andrew-ships-stuff/go-apple-intelligence
 
 go 1.27.4

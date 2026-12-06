@@ -34,4 +34,4 @@ jobs:
 
       - name: go vet (no dylib yet — syntax only)
         if: hashFiles('lib/libFoundationModels.dylib') == ''
-        run: CGO_ENABLED=0 go vet $(go list ./... | grep -v github.com/altech-stack/go-apple-intelligence/fm) 2>/dev/null || true
+        run: CGO_ENABLED=0 go vet $(go list ./... | grep -v github.com/andrew-ships-stuff/go-apple-intelligence/fm) 2>/dev/null || true

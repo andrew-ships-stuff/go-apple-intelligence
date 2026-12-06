@@ -35,7 +35,7 @@ via CGo. The same approach Apple uses for their own Python SDK.
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/altech-stack/go-apple-intelligence.git
+git clone https://github.com/andrew-ships-stuff/go-apple-intelligence.git
 cd go-apple-intelligence
 ```
 
@@ -74,7 +74,7 @@ That's it. The Makefile handles the CGo flags and rpath automatically.
 ### 1. Add the dependency
 
 ```bash
-go get github.com/altech-stack/go-apple-intelligence/fm
+go get github.com/andrew-ships-stuff/go-apple-intelligence/fm
 ```
 
 ### 2. Get the native dylib
@@ -86,7 +86,7 @@ The Go package is a CGo bridge to a native dylib. You need
 
 ```bash
 curl -fL \
-  https://github.com/altech-stack/go-apple-intelligence/releases/latest/download/libFoundationModels.dylib \
+  https://github.com/andrew-ships-stuff/go-apple-intelligence/releases/latest/download/libFoundationModels.dylib \
   -o /tmp/libFoundationModels.dylib
 sudo install -m 755 /tmp/libFoundationModels.dylib /usr/local/lib/
 ```
@@ -94,7 +94,7 @@ sudo install -m 755 /tmp/libFoundationModels.dylib /usr/local/lib/
 **Option B — build from source** (requires Xcode 26+):
 
 ```bash
-git clone https://github.com/altech-stack/go-apple-intelligence.git
+git clone https://github.com/andrew-ships-stuff/go-apple-intelligence.git
 cd go-apple-intelligence
 make build-native && make install-dylib
 ```
@@ -126,7 +126,7 @@ import (
     "fmt"
     "log"
 
-    fm "github.com/altech-stack/go-apple-intelligence/fm"
+    fm "github.com/andrew-ships-stuff/go-apple-intelligence/fm"
 )
 
 func main() {
