@@ -24,13 +24,22 @@ type structuredCallback struct {
 	err error
 }
 
+// handlerToken identifies a waiting handler across the C boundary: its
+// address is passed to C as the opaque userInfo pointer and cast back
+// when the C layer invokes a //export callback. Each token is a distinct
+// heap allocation, so token addresses are unique; the embedded id is a
+// monotonic counter kept for debugging.
+type handlerToken struct {
+	id uintptr
+}
+
 var (
 	textMu   sync.Mutex
-	textMap  = map[uintptr]chan textCallback{}
+	textMap          = map[*handlerToken]chan textCallback{}
 	textNext uintptr = 1
 
 	structMu   sync.Mutex
-	structMap  = map[uintptr]chan structuredCallback{}
+	structMap          = map[*handlerToken]chan structuredCallback{}
 	structNext uintptr = 1
 
 	// toolSlots holds, for each shim index, the active Go Tool handler and its
@@ -42,37 +51,37 @@ var (
 	}
 )
 
-// registerTextHandler allocates a channel keyed by a uintptr handle.
-func registerTextHandler() (uintptr, chan textCallback) {
+// registerTextHandler allocates a channel keyed by a handler token.
+func registerTextHandler() (*handlerToken, chan textCallback) {
 	ch := make(chan textCallback, 64)
+	tok := &handlerToken{id: textNext}
 	textMu.Lock()
-	id := textNext
 	textNext++
-	textMap[id] = ch
+	textMap[tok] = ch
 	textMu.Unlock()
-	return id, ch
+	return tok, ch
 }
 
-func unregisterTextHandler(id uintptr) {
+func unregisterTextHandler(tok *handlerToken) {
 	textMu.Lock()
-	delete(textMap, id)
+	delete(textMap, tok)
 	textMu.Unlock()
 }
 
-// registerStructuredHandler allocates a channel keyed by a uintptr handle.
-func registerStructuredHandler() (uintptr, chan structuredCallback) {
+// registerStructuredHandler allocates a channel keyed by a handler token.
+func registerStructuredHandler() (*handlerToken, chan structuredCallback) {
 	ch := make(chan structuredCallback, 1)
+	tok := &handlerToken{id: structNext}
 	structMu.Lock()
-	id := structNext
 	structNext++
-	structMap[id] = ch
+	structMap[tok] = ch
 	structMu.Unlock()
-	return id, ch
+	return tok, ch
 }
 
-func unregisterStructuredHandler(id uintptr) {
+func unregisterStructuredHandler(tok *handlerToken) {
 	structMu.Lock()
-	delete(structMap, id)
+	delete(structMap, tok)
 	structMu.Unlock()
 }
 
@@ -81,9 +90,9 @@ func unregisterStructuredHandler(id uintptr) {
 //
 //export goFMTextCallback
 func goFMTextCallback(status C.int, content *C.char, length C.size_t, userInfo unsafe.Pointer) {
-	id := uintptr(userInfo)
+	tok := (*handlerToken)(userInfo)
 	textMu.Lock()
-	ch, ok := textMap[id]
+	ch, ok := textMap[tok]
 	textMu.Unlock()
 	if !ok {
 		return
@@ -104,9 +113,9 @@ func goFMTextCallback(status C.int, content *C.char, length C.size_t, userInfo u
 //
 //export goFMStructuredCallback
 func goFMStructuredCallback(status C.int, content C.FMGeneratedContentRef, userInfo unsafe.Pointer) {
-	id := uintptr(userInfo)
+	tok := (*handlerToken)(userInfo)
 	structMu.Lock()
-	ch, ok := structMap[id]
+	ch, ok := structMap[tok]
 	structMu.Unlock()
 	if !ok {
 		return

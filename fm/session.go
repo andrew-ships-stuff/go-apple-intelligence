@@ -177,8 +177,8 @@ func (s *Session) StreamResponse(ctx context.Context, prompt string, handler Str
 	cPrompt := C.CString(prompt)
 	defer C.free(unsafe.Pointer(cPrompt))
 
-	id, ch := registerTextHandler()
-	defer unregisterTextHandler(id)
+	tok, ch := registerTextHandler()
+	defer unregisterTextHandler(tok)
 
 	stream := C.FMLanguageModelSessionStreamResponse(s.ref, cPrompt)
 	if stream == nil {
@@ -187,7 +187,7 @@ func (s *Session) StreamResponse(ctx context.Context, prompt string, handler Str
 	defer C.FMRelease(unsafe.Pointer(stream))
 
 	// Start iteration; callbacks fire asynchronously on the C layer's thread.
-	C.fmStreamIterate(stream, unsafe.Pointer(uintptr(id)))
+	C.fmStreamIterate(stream, unsafe.Pointer(tok))
 
 	var lastLen int
 	for {
@@ -218,10 +218,10 @@ func (s *Session) RespondStructured(ctx context.Context, prompt string, schema *
 	cPrompt := C.CString(prompt)
 	defer C.free(unsafe.Pointer(cPrompt))
 
-	id, ch := registerStructuredHandler()
-	defer unregisterStructuredHandler(id)
+	tok, ch := registerStructuredHandler()
+	defer unregisterStructuredHandler(tok)
 
-	taskRef := C.fmSessionRespondStructured(s.ref, cPrompt, schema.ref, unsafe.Pointer(uintptr(id)))
+	taskRef := C.fmSessionRespondStructured(s.ref, cPrompt, schema.ref, unsafe.Pointer(tok))
 	if taskRef != nil {
 		defer C.FMRelease(unsafe.Pointer(taskRef))
 	}

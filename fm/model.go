@@ -22,7 +22,7 @@ const (
 type Guardrails int
 
 const (
-	GuardrailsDefault                         Guardrails = 0
+	GuardrailsDefault                          Guardrails = 0
 	GuardrailsPermissiveContentTransformations Guardrails = 1
 )
 

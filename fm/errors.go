@@ -19,6 +19,7 @@ var (
 type ModelError struct {
 	Status int
 }
+
 func (e *ModelError) Error() string {
 	switch e.Status {
 	case 1:

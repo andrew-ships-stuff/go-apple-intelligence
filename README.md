@@ -21,7 +21,7 @@ via CGo. The same approach Apple uses for their own Python SDK.
 |---|---|
 | macOS | 26.0+ (Apple Silicon) |
 | Apple Intelligence | Enabled in Settings > Apple Intelligence & Siri |
-| Go | 1.24+ |
+| Go | 1.27.4+ |
 | Xcode | 26.0+ (only to build the dylib) |
 
 > **Rate limiting**: Apple applies rate limits to Foundation Model calls from
@@ -107,10 +107,11 @@ After the dylib is installed to `/usr/local/lib/`, plain `go build` works:
 CGO_ENABLED=1 go build ./...
 ```
 
-If you want to keep the dylib local (not system-wide), embed the rpath instead:
+If you want to keep the dylib local (not system-wide), add its directory to
+the linker search path and embed the rpath:
 
 ```bash
-CGO_ENABLED=1 CGO_LDFLAGS="-Wl,-rpath,/path/to/lib" go build ./...
+CGO_ENABLED=1 CGO_LDFLAGS="-L/path/to/lib" go build -ldflags="-r /path/to/lib" ./...
 ```
 
 ---
