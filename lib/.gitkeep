@@ -1,0 +1,3 @@
+# This file keeps the lib/ directory present in the git tree and in the Go
+# module. The dylib itself is build output (make build-native) or a release
+# download and is ignored.

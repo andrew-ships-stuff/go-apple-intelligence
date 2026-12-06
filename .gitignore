@@ -1,5 +1,8 @@
-# Compiled dylib — build with `make build-native` or download with `make download-native`
-lib/
+# Compiled dylib — build with `make build-native` or download with `make download-native`.
+# lib/.gitkeep is kept so the directory exists in the module: consumers' builds
+# reference -L${SRCDIR}/../lib, and ld warns about missing search paths otherwise.
+lib/*
+!lib/.gitkeep
 
 # Swift build artifacts
 foundation-models-c/.build/
