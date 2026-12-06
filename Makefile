@@ -77,9 +77,17 @@ run-chatbot: check-dylib
 run-chatbot-with-memory: check-dylib
 	CGO_ENABLED=1 go run -ldflags="$(GO_LDFLAGS)" ./example/chatbot-memory/
 
-## test: run all Go tests
+## test: run all Go tests (integration tests skip when the model is unavailable)
 test: check-dylib
 	CGO_ENABLED=1 go test -ldflags="$(GO_LDFLAGS)" ./...
+
+## test-unit: run unit tests only (skip model-dependent integration tests)
+test-unit: check-dylib
+	CGO_ENABLED=1 go test -ldflags="$(GO_LDFLAGS)" -skip Integration ./...
+
+## test-integration: run only integration tests (requires Apple Intelligence)
+test-integration: check-dylib
+	CGO_ENABLED=1 go test -ldflags="$(GO_LDFLAGS)" -run Integration ./...
 
 ## clean: remove build artifacts
 clean:

@@ -82,14 +82,16 @@ go get github.com/andrew-ships-stuff/go-apple-intelligence/fm
 The Go package is a CGo bridge to a native dylib. You need
 `libFoundationModels.dylib` on your system — **do this once**.
 
-**Option A — download the pre-built binary** (no Xcode required):
+**Option A — one command** (no Xcode required):
 
 ```bash
-curl -fL \
-  https://github.com/andrew-ships-stuff/go-apple-intelligence/releases/latest/download/libFoundationModels.dylib \
-  -o /tmp/libFoundationModels.dylib
-sudo install -m 755 /tmp/libFoundationModels.dylib /usr/local/lib/
+go run github.com/andrew-ships-stuff/go-apple-intelligence/cmd/fminstall@latest
 ```
+
+This downloads the latest released dylib, verifies it, and installs it to
+`/usr/local/lib` (a default dyld search path, so no rpath or environment
+variables are needed). Options: `-version v0.1.0`, `-prefix /some/dir`,
+`-dry-run`.
 
 **Option B — build from source** (requires Xcode 26+):
 
@@ -269,8 +271,8 @@ session, err := fm.NewSession(fm.SessionOptions{
 response, err := session.Respond(ctx, "What is Go?")
 response, err  = session.Respond(ctx, "Who made it?")  // remembers context
 
-// Reset conversation history
-session.Reset()
+// Reset conversation history (recreates the session under the hood)
+err = session.Reset()
 
 // Real-time streaming
 err = session.StreamResponse(ctx, "Tell me a story", func(chunk string, done bool) {
@@ -316,9 +318,22 @@ make run-structured  # run example/structured/
 make run-tools       # run example/tools/
 make run-chatbot              # run example/chatbot/ (interactive REPL)
 make run-chatbot-with-memory  # run example/chatbot-memory/ (persists memory across sessions)
-make test            # go test ./...
+make test                    # go test ./... (integration tests skip without a model)
+make test-unit               # unit tests only (skips model-dependent tests)
+make test-integration        # integration tests only (requires Apple Intelligence)
 make clean           # remove build artifacts
 ```
+
+---
+
+## Development
+
+Integration tests (`fm/integration_test.go`) run against the real on-device
+model and skip automatically when Apple Intelligence is unavailable, so
+`make test` is green on any macOS 26 machine with the dylib present.
+
+`main` is a protected branch: changes land through pull requests with CI
+(Go vet + Go tests) required. Direct pushes are disabled.
 
 ---
 

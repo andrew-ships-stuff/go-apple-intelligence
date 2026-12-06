@@ -35,3 +35,32 @@ jobs:
       - name: go vet (no dylib yet — syntax only)
         if: hashFiles('lib/libFoundationModels.dylib') == ''
         run: CGO_ENABLED=0 go vet $(go list ./... | grep -v github.com/andrew-ships-stuff/go-apple-intelligence/fm) 2>/dev/null || true
+
+  test:
+    name: Go tests
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Download pre-built dylib
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p lib
+          gh release download --pattern "libFoundationModels.dylib" --dir lib \
+            --repo "${{ github.repository }}" 2>/dev/null || \
+            echo "No dylib release found — skipping tests."
+
+      - name: go test (with dylib)
+        if: hashFiles('lib/libFoundationModels.dylib') != ''
+        run: CGO_ENABLED=1 go test ./...
+
+      - name: go test (no dylib yet — skipped)
+        if: hashFiles('lib/libFoundationModels.dylib') == ''
+        run: echo "No dylib available; Go tests skipped. Publish a release or run 'make build-native' locally."

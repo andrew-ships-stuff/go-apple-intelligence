@@ -46,7 +46,10 @@ func main() {
 			break
 		}
 		if input == "reset" {
-			session.Reset()
+			if err := session.Reset(); err != nil {
+				fmt.Printf("reset failed: %v\n", err)
+				continue
+			}
 			fmt.Println("(conversation history cleared)")
 			continue
 		}

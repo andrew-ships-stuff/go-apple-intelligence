@@ -114,7 +114,10 @@ func main() {
 			fmt.Println("Goodbye!")
 			return
 		case "reset":
-			session.Reset()
+			if err := session.Reset(); err != nil {
+				fmt.Printf("reset failed: %v\n", err)
+				continue
+			}
 			fmt.Println("(conversation history cleared — memory preserved)")
 			continue
 		case "forget":

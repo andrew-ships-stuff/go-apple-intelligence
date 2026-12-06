@@ -31,9 +31,12 @@ type SessionOptions struct {
 // Session wraps an FMLanguageModelSessionRef.
 // A session maintains conversation history across multiple Respond calls.
 type Session struct {
-	ref       C.FMLanguageModelSessionRef
-	toolRefs  []C.FMBridgedToolRef // C-side tool refs owned by this session
-	toolSlots []int                // shim slot indices in use
+	ref          C.FMLanguageModelSessionRef
+	model        *Model
+	instructions string
+	tools        []*Tool
+	toolRefs     []C.FMBridgedToolRef // C-side tool refs owned by this session
+	toolSlots    []int                // shim slot indices in use
 }
 
 // NewSession creates a new language model session.
@@ -51,20 +54,34 @@ func NewSession(opts SessionOptions) (*Session, error) {
 		return nil, err
 	}
 
+	s := &Session{
+		model:        model,
+		instructions: opts.Instructions,
+		tools:        opts.Tools,
+	}
+	if err := s.build(); err != nil {
+		return nil, err
+	}
+
+	runtime.SetFinalizer(s, func(s *Session) { s.teardown() })
+	return s, nil
+}
+
+// build creates the underlying C session (and its tool refs) from the
+// session's stored options.
+func (s *Session) build() error {
 	var cInstructions *C.char
-	if opts.Instructions != "" {
-		cInstructions = C.CString(opts.Instructions)
+	if s.instructions != "" {
+		cInstructions = C.CString(s.instructions)
 		defer C.free(unsafe.Pointer(cInstructions))
 	}
 
-	s := &Session{}
-
 	// Build C tool refs using the shim pool.
-	for i, tool := range opts.Tools {
+	for i, tool := range s.tools {
 		shim := C.fmGetToolShim(C.int(i))
 		if shim == nil {
-			s.releaseToolRefs()
-			return nil, fmt.Errorf("no tool shim for slot %d", i)
+			s.teardown()
+			return fmt.Errorf("no tool shim for slot %d", i)
 		}
 
 		cName := C.CString(tool.Name)
@@ -79,12 +96,12 @@ func NewSession(opts SessionOptions) (*Session, error) {
 		if errDesc != nil {
 			msg := C.GoString(errDesc)
 			C.FMFreeString(errDesc)
-			s.releaseToolRefs()
-			return nil, fmt.Errorf("creating tool %q: %s", tool.Name, msg)
+			s.teardown()
+			return fmt.Errorf("creating tool %q: %s", tool.Name, msg)
 		}
 		if ref == nil {
-			s.releaseToolRefs()
-			return nil, fmt.Errorf("creating tool %q: unknown error (code %d)", tool.Name, int(errCode))
+			s.teardown()
+			return fmt.Errorf("creating tool %q: unknown error (code %d)", tool.Name, int(errCode))
 		}
 
 		s.toolRefs = append(s.toolRefs, ref)
@@ -103,14 +120,16 @@ func NewSession(opts SessionOptions) (*Session, error) {
 	}
 
 	s.ref = C.FMLanguageModelSessionCreateFromSystemLanguageModel(
-		model.ref,
+		s.model.ref,
 		cInstructions,
 		toolsPtr,
 		C.int(len(s.toolRefs)),
 	)
-
-	runtime.SetFinalizer(s, func(s *Session) { s.close() })
-	return s, nil
+	if s.ref == nil {
+		s.teardown()
+		return ErrModelUnavailable
+	}
+	return nil
 }
 
 func (s *Session) releaseToolRefs() {
@@ -120,25 +139,36 @@ func (s *Session) releaseToolRefs() {
 	s.toolRefs = nil
 }
 
-func (s *Session) close() {
+// teardown releases the underlying C session and tool refs and clears the
+// global tool shim slots.
+func (s *Session) teardown() {
 	if s.ref != nil {
 		C.FMRelease(unsafe.Pointer(s.ref))
 		s.ref = nil
 	}
-	s.releaseToolRefs()
-
-	toolMu.Lock()
 	for _, slot := range s.toolSlots {
+		toolMu.Lock()
 		toolSlots[slot].ref = nil
 		toolSlots[slot].handler = nil
+		toolMu.Unlock()
 	}
-	toolMu.Unlock()
+	s.releaseToolRefs()
 	s.toolSlots = nil
 }
 
 // Reset clears the session's conversation history.
-func (s *Session) Reset() {
-	C.FMLanguageModelSessionReset(s.ref)
+//
+// Apple's LanguageModelSession has no in-place "clear history" operation
+// (the C layer's reset entry point is a documented no-op), so Reset
+// recreates the underlying session with the same model, instructions, and
+// tools. It returns an error if the model has become unavailable or the
+// session could not be recreated.
+func (s *Session) Reset() error {
+	if ok, err := s.model.IsAvailable(); !ok {
+		return err
+	}
+	s.teardown()
+	return s.build()
 }
 
 // Respond sends a prompt and waits for the complete response.
